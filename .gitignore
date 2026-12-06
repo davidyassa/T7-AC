@@ -3,3 +3,4 @@
 /submission/
 *.asv
 *.m~
+.vscode
