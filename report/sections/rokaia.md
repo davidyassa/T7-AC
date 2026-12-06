@@ -5,9 +5,9 @@
 
 ## Method
 
-- [:heavy_check_mark:] Prepare the filtered audio. Choose and justify a wideband FM setting and plot the modulated spectrum.
-- [:heavy_check_mark:] Recover the message without noise using differentiation and envelope detection. Plot the recovered waveform.
-- [:heavy_check_mark:] Compare narrowband and wideband modulation conditions and occupied bandwidth in your report section.
+- [✔️] Prepare the filtered audio. Choose and justify a wideband FM setting and plot the modulated spectrum.
+- [✔️] Recover the message without noise using differentiation and envelope detection. Plot the recovered waveform.
+- [✔️] Compare narrowband and wideband modulation conditions and occupied bandwidth in your report section.
 
 ## Results
 
