@@ -35,12 +35,12 @@ The measured 99% power bandwidth is **24.8 kHz**.
 
 *Figure 3: Spectra for β = 0.1, 1, 5 and 10.*
 
-| β | Measured 99% BW (kHz) | Carson's rule (kHz) |
+| β | Measured 99.9% BW (kHz) | Carson's rule (kHz) |
 |---|---|---|
-| 0.1 | 0.6 | 8.8 |
-| 1 | 5.0 | 16 |
-| 5 | 24.8 | 48 |
-| 10 | 49.6 | 88 |
+| 0.1 | 3.0 | 8.8 |
+| 1 | 10.2 | 16 |
+| 5 | 36.8 | 48 |
+| 10 | 71.1 | 88 |
 
 ### 4. Recovered message
 
@@ -52,11 +52,12 @@ Recovery MSE: **6.8 × 10⁻¹⁰**. The recovered waveform matches the original
 
 ## Personal conclusions
 
-- **Wideband condition**: FM is wideband when β = Δf/W ≫ 1. We used β = 5 (Δf = 20 kHz, W = 4 kHz), and the spectrum shows a carrier with many sideband pairs, unlike NBFM, which has one pair like AM.
-- **Bandwidth**: Carson's rule predicts 48 kHz for β = 5, when the measured 99% power bandwidth was 24.8 kHz. Real audio doesn't reach peak deviation. Bandwidth still grows roughly in proportion to β (5.0, 24.8 and 49.6 kHz for β = 1, 5 and 10).
-- **Narrowband case**: at β = 0.1 the carrier has most of the power , so the measured bandwidth (0.6 kHz) hides the theoretical 2W = 8 kHz.
-Trade-off: WBFM uses far more bandwidth than AM (about 8 kHz) in exchange for better noise immunity.
-- **Demodulation**: the differentiator and envelope detector recovered the message almost perfectly (MSE ≈ 6.8 × 10⁻¹⁰, no noise).
+- **Wideband condition:** FM is wideband when β = Δf/W ≫ 1. We used β = 5 (Δf = 20 kHz, W = 4 kHz), and the spectrum shows a carrier with many sideband pairs, unlike NBFM, which has one pair like AM.
+- **Bandwidth:** the measured 99.9% power bandwidth for β = 5 was 36.8 kHz, below Carson's 48 kHz because real audio rarely reaches peak deviation. It grows roughly in proportion to β (10.2, 36.8 and 71.1 kHz for β = 1, 5 and 10).
+- **Narrowband case:** at β = 0.1 almost all the power is in the carrier, so the measured bandwidth (3.0 kHz) is far below the theoretical 2W = 8 kHz.
+- **Trade-off:** WBFM uses far more bandwidth than AM (about 8 kHz) in exchange for better noise immunity.
+- **Demodulation:** the differentiator and envelope detector recovered the message almost perfectly (MSE ≈ 6.8 × 10⁻¹⁰, no noise).
+
 ## MATLAB code
 
 ```matlab

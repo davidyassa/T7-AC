@@ -62,7 +62,7 @@ function rokaia_wideband_fm(varargin)
 
 
     %get occupied bandwidth and compare with carson's
-    Bw_occ = occupied_bw(fa,S,0.99)/1e3;
+    Bw_occ = occupied_bw(fa,S,0.9999)/1e3;
     Bw_Cars = 2*(beta+1)*W/1e3;
     disp(['Occupied Bandwidth: ',num2str(Bw_occ),' kHz']);
     disp(['Carson''s Bandwidth: ',num2str(Bw_Cars),' kHz']);
@@ -81,7 +81,7 @@ function rokaia_wideband_fm(varargin)
         xlabel('Frequency (kHz)');
         ylabel('Magnitude');
         title(['Wideband FM Spectrum for Beta = ',num2str(beta)]);
-        bw_meas(i) = occupied_bw(fa,S,0.99)/1e3;
+        bw_meas(i) = occupied_bw(fa,S,0.9999)/1e3;
         fprintf('beta = %g, occupied BW = %.1f kHz, Carson = %.1f kHz\n', ...
             beta, bw_meas(i), 2*(beta+1)*W/1e3);
     end
