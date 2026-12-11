@@ -8,7 +8,7 @@ function [message, settings] = assignment_setup(audioPath)
 
     if ~isfile(audioPath)
         error('assignment:MissingAudio', ...
-            'Audio file not found: %s. See data/README.md for setup.', audioPath);
+            'Audio file not found: %s. See the project README.md for setup.', audioPath);
     end
 
     [audio, audioSampleRate] = audioread(audioPath);

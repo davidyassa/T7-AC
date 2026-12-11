@@ -1,35 +1,47 @@
-# Analog Communications MATLAB assignment
+# Analog Communications MATLAB Lab
 
-Fall 2026 project skeleton for the DSB, SSB, and FM experiments. Each person has a separate MATLAB entry point and report draft so all six can work in parallel.
+Fall 2026 coursework covering double-sideband (DSB), single-sideband (SSB), and frequency modulation (FM). Each experiment has a MATLAB entry point that loads the same course recording.
 
-## Run a starter
+## Quick start
 
-1. Save the assignment audio as `data/assignment_audio.wav`, or keep its original filename and pass its path to your entry point. See [audio setup](data/README.md).
-2. Open MATLAB in the repository root and add the MATLAB folder to the path.
-3. Call the entry point listed below for your part. For example:
+1. Install MATLAB with Signal Processing Toolbox. The DSB coherent-detection experiment was verified in MATLAB R2025b.
+2. Create `data/` in the repository root and save the original 48 kHz recording as `data/assignment_audio.wav`. [Download the course recording](https://drive.google.com/file/d/1aRAyA5CEExaQr3cNCMBnC4Uw08dOHrDX/view).
+3. Open MATLAB in the repository root and call the experiment you want to run.
 
 ```matlab
 addpath('matlab')
-caroline_dsb_envelope
-% To use an audio file with a different name or format:
-caroline_dsb_envelope(fullfile('data', 'course-audio.mp3'))
+david_dsb_coherent
 ```
 
-The shared setup loads the audio as mono, verifies its 48 kHz sampling rate, and provides the 4 kHz cutoff, 100 kHz carrier, and 500 kHz simulation rate. Implement each experiment from that same input. The starter currently loads the audio and marks the experiment steps to implement.
+Pass the audio path as the first argument if you keep the original filename or store the recording elsewhere. Git ignores the local audio files in `data/`.
 
-## Work division
+The shared setup loads the recording as mono and checks the 48 kHz sample rate. The assignment uses a 4 kHz baseband cutoff, a 100 kHz carrier, and a 500 kHz simulation rate. [Shared setup](matlab/assignment_setup.m)
 
-| Owner | Scope | MATLAB | Report draft |
+## Experiments
+
+| Experiment | Scope | Owner | MATLAB entry point |
 | --- | --- | --- | --- |
-| Caroline | DSB transmission and envelope detection | [caroline_dsb_envelope.m](matlab/caroline_dsb_envelope.m) | [Caroline](report/sections/caroline.md) |
-| David | DSB coherent detection | [david_dsb_coherent.m](matlab/david_dsb_coherent.m) | [David](report/sections/david.md) |
-| Ibrahim | SSB ideal and Butterworth filters | [ibrahim_ssb_filters.m](matlab/ibrahim_ssb_filters.m) | [Ibrahim](report/sections/ibrahim.md) |
-| Mohamed | SSB noise and envelope detection | [mohamed_ssb_reception.m](matlab/mohamed_ssb_reception.m) | [Mohamed](report/sections/mohamed.md) |
-| Omar | Narrowband FM and final assembly | [omar_narrowband_fm.m](matlab/omar_narrowband_fm.m) | [Omar](report/sections/omar.md) |
-| Rokaia | Wideband FM and FM comparison | [rokaia_wideband_fm.m](matlab/rokaia_wideband_fm.m) | [Rokaia](report/sections/rokaia.md) |
+| 1, steps 1–7 | DSB transmission and envelope detection | Caroline | [caroline_dsb_envelope](matlab/caroline_dsb_envelope.m) |
+| 1, steps 8–10 | DSB coherent detection with noise and oscillator mismatch | David | [david_dsb_coherent](matlab/david_dsb_coherent.m) |
+| 2, steps 1–7 | SSB with ideal and Butterworth filters | Ibrahim | [ibrahim_ssb_filters](matlab/ibrahim_ssb_filters.m) |
+| 2, steps 8–9 | SSB reception with noise and envelope detection | Mohamed | [mohamed_ssb_reception](matlab/mohamed_ssb_reception.m) |
+| 3, steps 1–4 | Narrowband FM and final assembly | Omar | [omar_narrowband_fm](matlab/omar_narrowband_fm.m) |
+| 3, steps 1–4 | Wideband FM and comparison with narrowband FM | Rokaia | [rokaia_wideband_fm](matlab/rokaia_wideband_fm.m) |
 
-Work in your MATLAB file and report draft. Export labeled plots to `report/figures/<your-name>/`. Keep paths relative and verify that your entry point runs with the original audio.
+The DSB entry points ran on the original recording. SSB still needs filter-order, receiver-parameter, and playback checks. The two FM entry points are starters.
 
-## Final handoff
+## Reproduce the DSB coherent-detection plots
 
-Each member completes their commented MATLAB code, labeled plots, and report draft with results and personal conclusions. Omar combines the drafts into one report and packages it with the MATLAB files and shared setup in a `.rar` archive. See [report assembly](report/README.md).
+From the repository root in MATLAB, this call saves four PNGs and returns the measured SNR and recovery error for each case. Set `PlayAudio` to `true` to play the nine noisy outputs at 48 kHz.
+
+```matlab
+addpath('matlab')
+results = david_dsb_coherent(PlayAudio=false, ...
+    OutputDirectory=fullfile('report', 'figures', 'david'));
+```
+
+The run covers synchronized detection, a +100 Hz oscillator offset, and a +20° phase error. Each setting runs at 0, 10, and 30 dB input SNR and with a noiseless control.
+
+## Final submission
+
+Each contributor supplies their commented MATLAB file, labeled waveform and spectrum plots, measured results, and conclusions. Omar assembles the report in experiment order, adds the MATLAB listings in a shared appendix, and packages the report with the six `.m` files and `assignment_setup.m` in a `.rar` archive.

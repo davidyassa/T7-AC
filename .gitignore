@@ -1,5 +1,4 @@
 /data/*
-!/data/README.md
 /submission/
 *.asv
 *.m~
