@@ -28,7 +28,9 @@ The shared setup loads the recording as mono and checks the 48 kHz sample rate. 
 | 3, steps 1–4 | Narrowband FM and final assembly | Omar | [omar_narrowband_fm](matlab/omar_narrowband_fm.m) |
 | 3, steps 1–4 | Wideband FM and comparison with narrowband FM | Rokaia | [rokaia_wideband_fm](matlab/rokaia_wideband_fm.m) |
 
-The DSB entry points ran on the original recording. SSB still needs filter-order, receiver-parameter, and playback checks. The two FM entry points are starters.
+The DSB entry points ran on the original recording. SSB still needs filter-order, receiver-parameter, and playback checks.
+
+See [Rokaia’s wideband FM report](report/sections/rokaia.md) for the measured bandwidth, recovery results, and figures.
 
 ## Reproduce the DSB coherent-detection plots
 
