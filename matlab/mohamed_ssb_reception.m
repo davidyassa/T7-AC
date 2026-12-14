@@ -1,124 +1,83 @@
-function mohamed_ssb_reception(varargin)
-% MOHAMED_SSB_RECEPTION SSB noise and envelope detection
-%   Call with no arguments for default audio, or pass a local audio path.
+function result = mohamed_ssb_reception(audioPath, options)
+%MOHAMED_SSB_RECEPTION Experiment 2, steps 8–9.
+% Call with no arguments for the course WAV. PlayAudio=false and Plot=false
+% are useful for unattended runs. Audio playback uses one gain for all cases.
 
-    [message, settings] = assignment_setup(varargin{:});
-    fprintf('Loaded %d samples at %g kHz.\n', ...
-        numel(message), settings.audioSampleRate / 1000);
-
-    m = double(message(:));
-    pk = max(abs(m));
-    if pk > 0
-        m = m / pk;
+    arguments
+        audioPath (1,1) string = ""
+        options.PlayAudio (1,1) logical = true
+        options.Plot (1,1) logical = true
     end
 
-    fs_msg = settings.audioSampleRate;
-    fs     = get_opt(settings, {'simulationSampleRate', 'passSampleRate', 'fs', 'sampleRate'}, 500e3);
-    fc     = get_opt(settings, {'carrierHz', 'carrierFreq', 'fc', 'fCarrier'}, 100e3);
-    W      = get_opt(settings, {'basebandCutoffHz', 'messageBandwidth', 'bandwidth', 'W', 'maxFreq'}, 4e3);
-    Ac     = get_opt(settings, {'carrierAmplitude', 'Ac', 'carrierAmp'}, 1.0);
+    signal = modulation_baseband(audioPath);
+    settings = signal.settings;
+    rfRate = settings.simulationSampleRate;
+    audioRate = settings.audioSampleRate;
+    fc = settings.carrierHz;
+    sampleCount = numel(signal.original);
+    [dsb, ssbSC, carrier] = ssb_transmit(signal);
 
-    if fs ~= fs_msg
-        [p, q] = rat(fs / fs_msg, 1e-6);
-        m = resample(m, p, q);
+    snrTarget = [0, 10, 30];
+    powerSC = mean(ssbSC.^2);
+    stream = RandStream('mt19937ar', 'Seed', 218);
+    unitNoise = randn(stream, size(ssbSC));
+    unitNoise = unitNoise / sqrt(mean(unitNoise.^2));
+    noise = unitNoise * sqrt(powerSC * 10.^(-snrTarget/10));
+    received = ssbSC + noise;
+    measuredSNR = 10*log10(powerSC ./ max(mean(noise.^2, 1), realmin));
+    mixed = 4 * received .* carrier;
+    recoveredRF = ifft(ifftshift(fftshift(fft(mixed, [], 1), 1) .* signal.lowpass, 1), ...
+        'symmetric');
+    recovered = resample(recoveredRF, signal.down, signal.up);
+    recovered = recovered(1:sampleCount, :);
+
+    % Add the exact carrier after selecting the sideband. The bias remains
+    % twice the message peak as specified. A direct SSB envelope also contains
+    % a contribution from the quadrature message, even with an exact carrier.
+    bias = 2 * max(abs(signal.baseband));
+    transmittedCarrier = bias * carrier;
+    ssbTC = ssbSC + transmittedCarrier;
+    envelope = abs(hilbert(ssbTC));
+    envelopeAC = envelope - mean(envelope);
+    % The real part of the SSB complex envelope contains half the message.
+    envelopeBaseband = 2 * ifft(ifftshift(fftshift(fft(envelopeAC)) .* signal.lowpass), 'symmetric');
+    envelopeAudio = resample(envelopeBaseband, signal.down, signal.up);
+    envelopeAudio = envelopeAudio(1:sampleCount);
+
+    refNorm = max(norm(signal.filtered), eps);
+    result.settings = settings;
+    result.metrics = struct('targetSNRdB', snrTarget, 'measuredSNRdB', measuredSNR, ...
+        'coherentRelativeRMSEPercent', 100*vecnorm(recovered-signal.filtered)/refNorm, ...
+        'carrierBias', bias, 'envelopeRelativeRMSEPercent', ...
+        100*norm(envelopeAudio-signal.filtered)/refNorm);
+    result.audio = struct('original', signal.original, 'filtered', signal.filtered, ...
+        'coherentRecovered_0_10_30dB', recovered, 'envelopeRecovered', envelopeAudio);
+    result.rf = struct('resampledMessage', signal.upsampled, 'baseband', signal.baseband, ...
+        'carrier', carrier, 'dsbSC', dsb, 'idealSSBSC', ssbSC, ...
+        'noise_0_10_30dB', noise, 'received_0_10_30dB', received, ...
+        'mixerOutput_0_10_30dB', mixed, 'coherentBaseband_0_10_30dB', recoveredRF, ...
+        'transmittedCarrier', transmittedCarrier, 'ssbTC', ssbTC, ...
+        'envelope', envelope, 'envelopeAC', envelopeAC, 'envelopeBaseband', envelopeBaseband);
+    fprintf('SSB 8-9: coherent recovery errors %.2f / %.2f / %.2f%%; envelope error %.2f%%.\n', ...
+        result.metrics.coherentRelativeRMSEPercent, result.metrics.envelopeRelativeRMSEPercent);
+
+    if options.Plot
+        audioBand = [-2, 2]*settings.basebandCutoffHz;
+        rfBand = fc + audioBand;
+        modulation_plot(ssbSC, rfRate, 'SSB 8 Ideal lower sideband', rfBand, 0.00025);
+        for column = 1:numel(snrTarget)
+            modulation_plot(recovered(:, column), audioRate, ...
+                sprintf('SSB 8 Coherent recovery at %g dB', snrTarget(column)), audioBand, 8);
+        end
+        modulation_plot(ssbTC, rfRate, 'SSB 9 Lower sideband with transmitted carrier', rfBand, 0.00025);
+        modulation_plot(envelopeAudio, audioRate, 'SSB 9 Noiseless envelope recovery', audioBand, 8);
     end
 
-    N  = numel(m);
-    df = fs / N;
-    t  = (0:N-1).' / fs;
-
-    % Match MATLAB's FFT bin order: [0 .. +fs/2) followed by [-fs/2 .. -df]
-    k = (0:N-1).';
-    f = k * df;
-    neg_idx = k > floor((N - 1) / 2);
-    f(neg_idx) = f(neg_idx) - fs;
-
-    lp_mask  = abs(f) <= W;
-    lsb_mask = ((f >= (fc - W)) & (f <= fc)) | ((f <= -(fc - W)) & (f >= -fc));
-
-    % Band-limit message once and normalize peak
-    m_bl = real(ifft(fft(m) .* lp_mask));
-    m_bl_pk = max(abs(m_bl));
-    if m_bl_pk > 0
-        m_bl = m_bl / m_bl_pk;
-    end
-
-    % 1. Ideal LSB SSB-SC
-    s_dsb    = Ac * m_bl .* cos(2 * pi * fc * t);
-    S_ssb_sc = fft(s_dsb) .* lsb_mask;
-    s_ssb_sc = real(ifft(S_ssb_sc));
-    plot_pair(t, s_ssb_sc, f, S_ssb_sc, 'SSB-SC (LSB)');
-
-    % 2. Coherent recovery at 0, 10, and 30 dB SNR
-    sig_pow = mean(abs(s_ssb_sc).^2);
-    for snr_db = [0, 10, 30]
-        noise_pow = sig_pow / (10^(snr_db / 10));
-        r_noisy   = s_ssb_sc + sqrt(noise_pow) * randn(size(s_ssb_sc));
-
-        M_rec = fft(2 * r_noisy .* cos(2 * pi * fc * t)) .* lp_mask;
-        m_rec = real(ifft(M_rec));
-
-        plot_pair(t, m_rec, f, M_rec, sprintf('Coherent SSB-SC (%d dB)', snr_db));
-        play_norm(m_rec, fs, fs_msg);
-    end
-
-    % 3. Ideal LSB SSB-TC + noiseless envelope detection
-    bias     = 2 * max(abs(m_bl));
-    s_dsb_tc = Ac * (bias + m_bl) .* cos(2 * pi * fc * t);
-    tc_mask  = lsb_mask | (abs(abs(f) - fc) <= (0.5 * df + eps));
-    S_ssb_tc = fft(s_dsb_tc) .* tc_mask;
-    s_ssb_tc = real(ifft(S_ssb_tc));
-    plot_pair(t, s_ssb_tc, f, S_ssb_tc, 'SSB-TC (LSB + Carrier)');
-
-    env_ac = abs(hilbert(s_ssb_tc));
-    env_ac = env_ac - mean(env_ac);
-    M_env  = fft(env_ac) .* lp_mask;
-    m_env  = real(ifft(M_env));
-
-    plot_pair(t, m_env, f, M_env, 'SSB-TC Envelope Recovered');
-    play_norm(m_env, fs, fs_msg);
-end
-
-function plot_pair(t, x, f, X_f, ttl)
-    figure('Name', ttl, 'NumberTitle', 'off');
-    subplot(2, 1, 1);
-    plot(t, x);
-    grid on;
-    xlabel('Time (s)');
-    ylabel('Amp');
-    title([ttl ' - Time']);
-
-    f_s    = fftshift(f) / 1e3;
-    mag_s  = fftshift(abs(X_f));
-    mag_db = 20 * log10(mag_s / max(max(mag_s), eps) + eps);
-
-    subplot(2, 1, 2);
-    plot(f_s, mag_db);
-    grid on;
-    xlabel('Freq (kHz)');
-    ylabel('dB');
-    title([ttl ' - Spectrum']);
-end
-
-function play_norm(x, fs_in, fs_out)
-    if fs_in ~= fs_out
-        [p, q] = rat(fs_out / fs_in, 1e-6);
-        x = resample(x, p, q);
-    end
-    pk = max(abs(x));
-    if pk > 0
-        x = 0.9 * x / pk;
-    end
-    playblocking(audioplayer(x, fs_out));
-end
-
-function v = get_opt(s, keys, default_v)
-    v = default_v;
-    if ~isstruct(s), return; end
-    for k = keys
-        if isfield(s, k{1}) && ~isempty(s.(k{1}))
-            v = s.(k{1});
-            return;
+    if options.PlayAudio
+        playback = [recovered, envelopeAudio];
+        gain = 0.9/max(max(abs(playback), [], 'all'), eps);
+        for column = 1:size(playback, 2)
+            playblocking(audioplayer(gain*playback(:, column), audioRate));
         end
     end
 end
